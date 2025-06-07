@@ -1,0 +1,55 @@
+{
+  "name": "order-management-system-workflow",
+  "description": "Workflow for managing orders in the order management system",
+  "version": 1,
+  "tasks": [
+    {
+      "name": "split_order_file",
+      "taskReferenceName": "split_order_file",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "timestamp": "${workflow.input.timestamp}",
+        "bucket": "${workflow.input.bucket}",
+        "fileKey": "${workflow.input.fileKey}"
+      }
+    },
+    {
+      "name": "process_order_batches",
+      "taskReferenceName": "process_order_batches",
+      "type": "FORK_JOIN_DYNAMIC",
+      "inputParameters": {
+        "forkTaskWorkflow": "order-processing-workflow",
+        "forkTaskInputs": "${split_order_file.output.splitOrderKeys}"
+      }
+    },
+    {
+      "name": "process_order_batch_join",
+      "taskReferenceName": "process_order_batch_join",
+      "type": "JOIN",
+      "joinOn": []
+    },
+    {
+      "name": "completion_summary",
+      "taskReferenceName": "completion_summary",
+      "type": "SIMPLE",
+      "outputParameters": {
+        "summary": "All order batches processed successfully."
+      }
+    }
+  ],
+  "inputParameters": [
+    "timestamp",
+    "bucket",
+    "fileKey"
+  ],
+  "outputParameters": {
+    "summary": "${completion_summary.output.summary}"
+  },
+  "schemaVersion": 2,
+  "restartable": true,
+  "timeoutSeconds": 300,
+  "rateLimitConfig": {
+    "rateLimitKey": "order-management-system-workflow",
+    "concurrentExecLimit": 1
+  }
+}

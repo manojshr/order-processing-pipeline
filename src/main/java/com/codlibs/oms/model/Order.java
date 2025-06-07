@@ -1,0 +1,100 @@
+package com.codlibs.oms.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.stream.Stream;
+
+@Table(name = "orders", schema = "oms")
+@Entity(name = "orders")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class Order {
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id")
+    private String id;
+
+    @Column(name = "order_id", unique = true)
+    private String orderId;
+
+    @Column(name = "customer_id")
+    private String customerId;
+
+    @Column(name = "order_date")
+    private String orderDate;
+
+    @Column(name = "payment_method")
+    private String paymentMethod;
+
+    @Column(name = "billing_address")
+    private String billingAddress;
+
+    @Column(name = "shipping_address")
+    private String shippingAddress;
+
+    @Column(name = "state_code")
+    private String stateCode;
+
+    @Column(name = "customer_email")
+    private String customerEmail;
+
+    @Column(name = "customer_phone")
+    private String customerPhone;
+
+    @Column(name = "special_instructions")
+    private String specialInstructions;
+
+    @Column(name = "order_coupon_code")
+    private String orderCouponCode;
+
+    @Column(name = "gift_message")
+    private String giftMessage;
+
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<OrderItem> orderItems = new ArrayList<>();
+
+    @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    private OrderProcessing orderProcessing;
+
+    public static Order from(com.codlibs.oms.dto.Order orderDto, OrderItem orderItem) {
+        var order = Order.builder()
+                .orderId(orderDto.getOrderId())
+                .customerId(orderDto.getCustomerId())
+                .orderDate(orderDto.getOrderDate())
+                .paymentMethod(orderDto.getPaymentMethod())
+                .billingAddress(orderDto.getBillingAddress())
+                .shippingAddress(orderDto.getShippingAddress())
+                .stateCode(orderDto.getStateCode())
+                .customerEmail(orderDto.getCustomerEmail())
+                .customerPhone(orderDto.getCustomerPhone())
+                .specialInstructions(orderDto.getSpecialInstructions())
+                .orderCouponCode(orderDto.getOrderCouponCode())
+                .giftMessage(orderDto.getGiftMessage())
+                .build();
+        order.addOrderItem(orderItem);
+        return order;
+    }
+
+    public Order addOrderItem(OrderItem incomingOrderItem) {
+        incomingOrderItem.setOrder(this);
+        var orderItemsList = Optional.ofNullable(this.orderItems).orElse(new ArrayList<>());
+        orderItemsList.removeIf(item -> item.getProductId().equals(incomingOrderItem.getProductId()));
+        this.setOrderItems(orderItemsList);
+        return this;
+    }
+
+    public Order withOrderProcessing(OrderProcessing orderProcessing) {
+        orderProcessing.setOrder(this);
+        this.setOrderProcessing(orderProcessing);
+        return this;
+    }
+}

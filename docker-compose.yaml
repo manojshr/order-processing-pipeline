@@ -1,0 +1,50 @@
+---
+version: '3.8'
+services:
+  postgres:
+    image: postgres:latest
+    container_name: postgres_container
+    environment:
+      POSTGRES_USER: oms_user
+      POSTGRES_PASSWORD: oms_password
+      POSTGRES_DB: order_management_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  localstack:
+    image: localstack/localstack:4.3.0
+    container_name: aws_localstack_oms
+    hostname: localstack
+    environment:
+      USER: localstack
+    volumes:
+      - localstack-volume:/var/lib/localstack
+    ports:
+      - "127.0.0.1:4510-4560:4510-4560"
+      - "127.0.0.1:4566:4566"
+    networks:
+      - localstack-tf-nw
+
+  setup-oms-localstack-tf:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: setup-localstack-tf:1.0
+    container_name: setup-localstack-tf
+    working_dir: /terraform
+    depends_on:
+      - localstack
+    environment:
+      - TF_IN_AUTOMATION=true
+    networks:
+      - localstack-tf-nw
+
+networks:
+  localstack-tf-nw:
+    driver: bridge
+
+volumes:
+  postgres_data:
+  localstack-volume:

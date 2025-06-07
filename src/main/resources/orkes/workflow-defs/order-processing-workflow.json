@@ -1,0 +1,28 @@
+{
+  "name": "order-processing-workflow",
+  "description": "Workflow for managing orders in the order management system",
+  "version": 1,
+  "tasks": [
+    {
+      "name": "validation_order_task",
+      "taskReferenceName": "validation_order_task",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "timestamp": "${workflow.input.timestamp}",
+        "state": "${workflow.input.state}",
+        "fileKey": "${workflow.input.fileKey}"
+      }
+    }
+  ],
+  "inputParameters": [
+    "timestamp",
+    "state",
+    "fileKey"
+  ],
+  "outputParameters": {
+    "summary": "${validation_order_task.output}"
+  },
+  "schemaVersion": 2,
+  "restartable": true,
+  "timeoutSeconds": 300
+}

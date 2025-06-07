@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: order-management-system
+  cloud:
+    aws:
+      region:
+        static: us-east-1
+      credentials:
+        access-key: ${AWS_ACCESS_KEY_ID}
+        secret-key: ${AWS_SECRET_ACCESS_KEY}
+      s3:
+        endpoint: http://s3.${spring.cloud.aws.region.static}.localhost.localstack.cloud:4566
+      sqs:
+        endpoint: http://sqs.${spring.cloud.aws.region.static}.localhost.localstack.cloud:4566
+  datasource:
+    url: jdbc:postgresql://localhost:5432/order_management_db
+    username: oms_user
+    password: oms_password
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: none
+    show-sql: true
+  sql:
+    init:
+      schema-locations: classpath:datastore/schema.sql
+      mode: always
+      platform: postgres
+
+conductor:
+  server:
+    url: https://developer.orkescloud.com/api
+  security:
+    client:
+      key-id: ${ORKES_API_KEY}
+      secret: ${ORKES_API_SECRET}
+
+logging:
+  file:
+    name: oms.log
+    path: /tmp/logs
+
+oms:
+  queue:
+    name: order-management-queue
+    enabled: true
+  bucket:
+    name: order-management-bucket

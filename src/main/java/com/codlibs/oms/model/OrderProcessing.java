@@ -1,0 +1,66 @@
+package com.codlibs.oms.model;
+
+import jakarta.persistence.*;
+import lombok.*;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "order_processing", schema = "oms")
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+@Builder
+public class OrderProcessing {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
+    @Column(name = "id", nullable = false)
+    private String id;
+
+    @Column(name = "currency", length = 20)
+    private String currency;
+
+    @Column(name = "order_stage", length = 50)
+    private String orderStage;
+
+    @Column(name = "validation_status", length = 20)
+    private String validationStatus;
+
+    @Column(name = "items_subtotal", precision = 10, scale = 2)
+    private BigDecimal itemsSubtotal;
+
+    @Column(name = "tax_amount", precision = 10, scale = 2)
+    private BigDecimal taxAmount;
+
+    @Column(name = "discount_amount", precision = 10, scale = 2)
+    private BigDecimal discountAmount;
+
+    @Column(name = "shipping_cost", precision = 10, scale = 2)
+    private BigDecimal shippingCost;
+
+    @Column(name = "total_amount", precision = 10, scale = 2)
+    private BigDecimal totalAmount;
+
+    @Column(name = "coupon_applied", length = 50)
+    private String couponApplied;
+
+    @Column(name = "last_updated_at")
+    private LocalDateTime lastUpdatedAt;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "order_id", referencedColumnName = "order_id", nullable = false,
+            foreignKey = @ForeignKey(name = "fk_order_and_order_processing"))
+    private Order order;
+
+    public static OrderProcessing initial() {
+        return OrderProcessing.builder()
+                .currency("USD")
+                .orderStage("INITIAL")
+                .validationStatus("PENDING")
+                .lastUpdatedAt(LocalDateTime.now())
+                .build();
+    }
+}
