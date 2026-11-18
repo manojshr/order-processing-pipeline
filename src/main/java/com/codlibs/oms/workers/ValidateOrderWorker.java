@@ -4,7 +4,7 @@ import com.codlibs.oms.dto.OrderIdCsvBean;
 import com.codlibs.oms.dto.ValidationResults;
 import com.codlibs.oms.dto.ValidationResults.ValidationResult;
 import com.codlibs.oms.service.CsvParser;
-import com.codlibs.oms.service.OrderService;
+import com.codlibs.oms.service.OrderValidationService;
 import com.codlibs.oms.service.S3Service;
 import com.netflix.conductor.sdk.workflow.task.InputParam;
 import com.netflix.conductor.sdk.workflow.task.WorkerTask;
@@ -31,13 +31,13 @@ public class ValidateOrderWorker {
 
     public final S3Service s3Service;
 
-    private final OrderService orderService;
+    private final OrderValidationService orderValidationService;
 
     private final CsvParser csvParser;
 
-    public ValidateOrderWorker(S3Service s3Service, OrderService orderService) {
+    public ValidateOrderWorker(S3Service s3Service, OrderValidationService orderValidationService) {
         this.s3Service = s3Service;
-        this.orderService = orderService;
+        this.orderValidationService = orderValidationService;
         this.csvParser = new CsvParser();
     }
 
@@ -50,15 +50,15 @@ public class ValidateOrderWorker {
         var failedS3FilePath = MessageFormat.format(VALIDATE_ORDER_FILE_PATH, timestamp, state, "failed");
         var successS3FilePath = MessageFormat.format(VALIDATE_ORDER_FILE_PATH, timestamp, state, "success");
         var validationResults = new ValidationResults();
-        try (var reader = s3Service.bufferFile(fileKey)) {
+        try (var reader = s3Service.readFile(fileKey)) {
             var orderIdIter = csvParser.csvToBeanIterator(reader, OrderIdCsvBean.class);
             while (orderIdIter.hasNext()) {
                 var orderId = orderIdIter.next().orderId();
-                validationResults.add(orderService.validateOrder(orderId));
+                validationResults.add(orderValidationService.validate(orderId));
             }
             saveOrderValidationResults(failedS3FilePath, successS3FilePath, validationResults);
         } catch (IOException ex) {
-            log.error("Error Reading File");
+            log.error("Error Reading File", ex);
         }
         return Map.of(
                 "timestamp", timestamp,

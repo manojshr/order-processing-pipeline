@@ -44,8 +44,12 @@ public record ValidationResults(Set<ValidationResult> successfulValidations, Set
             this(orderId, isValid, null);
         }
 
-        public ValidationResult(String orderId) {
-            this(orderId, true);
+        public static ValidationResult failed(String orderId, String reason) {
+            return new ValidationResult(orderId, false, reason);
+        }
+
+        public static ValidationResult success(String orderId) {
+            return new ValidationResult(orderId, true);
         }
     }
 }

@@ -44,7 +44,7 @@ public class SplitOrderFilesWorker {
     ) {
         log.info("Invoking Worker: {}", SPLIT_ORDER_FILES_WORKER);
         var ordersByStateFileKey = new HashMap<StateKey, Set<String>>();
-        try (var reader = s3Service.bufferFile(fileKey)) {
+        try (var reader = s3Service.readFile(fileKey)) {
             var orderIter = csvParser.csvToBeanIterator(reader, Order.class);
             while (orderIter.hasNext()) {
                 Order order = orderIter.next();

@@ -22,7 +22,7 @@ public class S3Service {
         this.bucket = bucket;
     }
 
-    public BufferedReader bufferFile(String fileKey) {
+    public BufferedReader readFile(String fileKey) {
         return new BufferedReader(new InputStreamReader(openFileForReading(fileKey), StandardCharsets.UTF_8));
     }
 

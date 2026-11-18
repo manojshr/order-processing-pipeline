@@ -1,13 +1,12 @@
 package com.codlibs.oms.service;
 
-import com.codlibs.oms.dto.ValidationResults.ValidationResult;
 import com.codlibs.oms.model.Order;
 import com.codlibs.oms.model.OrderItem;
 import com.codlibs.oms.model.OrderProcessing;
 import com.codlibs.oms.repository.OrderRepository;
 import org.springframework.transaction.annotation.Transactional;
 
-import static org.apache.commons.lang3.StringUtils.isBlank;
+import java.util.Optional;
 
 public class OrderService {
 
@@ -29,21 +28,7 @@ public class OrderService {
         orderRepository.save(orderToBeSaved);
     }
 
-    public ValidationResult validateOrder(String orderId) {
-        var orderOptional = orderRepository.findById(orderId);
-        if (orderOptional.isEmpty()) {
-            return new ValidationResult(orderId, false, "Order not found");
-        }
-        var order = orderOptional.get();
-        if (order.getOrderItems().isEmpty()) {
-            return new ValidationResult(orderId, false, "Order has no items");
-        }
-        if (isBlank(order.getShippingAddress()) || isBlank(order.getBillingAddress())) {
-            return new ValidationResult(orderId, false, "Order Shipping or Billing address is blank");
-        }
-        if (isBlank(order.getCustomerEmail()) || isBlank(order.getCustomerPhone())) {
-            return new ValidationResult(orderId, false, "Order Customer Email or Phone is blank");
-        }
-        return new ValidationResult(orderId);
+    public Optional<Order> getOrder(String orderId) {
+        return orderRepository.findByOrderId(orderId);
     }
 }
