@@ -31,10 +31,7 @@
     {
       "name": "completion_summary",
       "taskReferenceName": "completion_summary",
-      "type": "SIMPLE",
-      "outputParameters": {
-        "summary": "All order batches processed successfully."
-      }
+      "type": "SIMPLE"
     }
   ],
   "inputParameters": [
