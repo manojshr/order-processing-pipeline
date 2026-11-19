@@ -1,9 +1,9 @@
 package com.codlibs.oms.dto;
 
-import com.opencsv.bean.CsvBindByPosition;
+import com.opencsv.bean.CsvBindByName;
 
 public class OrderIdCsvBean {
-    @CsvBindByPosition(position = 0)
+    @CsvBindByName(column = "OrderId")
     private String orderId;
 
     public String orderId() {
