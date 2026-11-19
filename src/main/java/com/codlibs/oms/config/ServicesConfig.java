@@ -1,7 +1,9 @@
 package com.codlibs.oms.config;
 
 import com.codlibs.oms.repository.OrderRepository;
+import com.codlibs.oms.service.OrderEnrichmentService;
 import com.codlibs.oms.service.OrderService;
+import com.codlibs.oms.service.OrderValidationService;
 import com.codlibs.oms.service.S3Service;
 import com.codlibs.oms.service.orkes.OrkesWorkflowService;
 import com.netflix.conductor.client.http.WorkflowClient;
@@ -26,5 +28,15 @@ public class ServicesConfig {
     @Bean
     public OrderService orderService(OrderRepository orderRepository) {
         return new OrderService(orderRepository);
+    }
+
+    @Bean
+    public OrderValidationService orderValidationService(OrderService orderService) {
+        return new OrderValidationService(orderService);
+    }
+
+    @Bean
+    public OrderEnrichmentService orderEnrichmentService() {
+        return new OrderEnrichmentService();
     }
 }

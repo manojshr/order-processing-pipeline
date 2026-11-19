@@ -24,10 +24,11 @@ public class OrderEnhancementWorker {
 
     private final CsvParser csvParser;
 
-    private OrderEnrichmentService orderEnrichmentService;
+    private final OrderEnrichmentService orderEnrichmentService;
 
-    public OrderEnhancementWorker(S3Service s3Service) {
+    public OrderEnhancementWorker(S3Service s3Service, OrderEnrichmentService orderEnrichmentService) {
         this.s3Service = s3Service;
+        this.orderEnrichmentService = orderEnrichmentService;
         this.csvParser = new CsvParser();
     }
 
