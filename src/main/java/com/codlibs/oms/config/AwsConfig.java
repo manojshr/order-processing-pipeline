@@ -12,7 +12,7 @@ import java.net.URI;
 @Configuration
 public class AwsConfig {
 
-    @Value("${spring.cloud.aws.stack.region:us-west-1}")
+    @Value("${spring.cloud.aws.region.static}")
     private String region;
 
     @Value("${spring.cloud.aws.s3.endpoint}")
