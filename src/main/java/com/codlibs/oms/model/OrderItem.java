@@ -46,6 +46,16 @@ public class OrderItem {
             foreignKey = @ForeignKey(name = "fk_order_and_order_items"))
     private Order order;
 
+    public void updateFrom(OrderItem source) {
+        this.productName = source.getProductName();
+        this.productQuantity = source.getProductQuantity();
+        this.productUnitPrice = source.getProductUnitPrice();
+        this.productCategory = source.getProductCategory();
+        this.productWeightGrams = source.getProductWeightGrams();
+        this.productWarehouseRegion = source.getProductWarehouseRegion();
+        this.productHsnCode = source.getProductHsnCode();
+    }
+
     public static OrderItem from(com.codlibs.oms.dto.Order orderDto) {
         return OrderItem.builder()
                 .productId(orderDto.getProductId())

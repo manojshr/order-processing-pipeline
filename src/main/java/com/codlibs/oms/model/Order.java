@@ -6,6 +6,7 @@ import lombok.*;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
@@ -85,9 +86,16 @@ public class Order {
     }
 
     public Order addOrderItem(OrderItem incomingOrderItem) {
-        incomingOrderItem.setOrder(this);
-        var orderItemsList = Optional.ofNullable(this.orderItems).orElse(new ArrayList<>());
-        orderItemsList.removeIf(item -> item.getProductId().equals(incomingOrderItem.getProductId()));
+        var orderItemsList = Optional.ofNullable(this.orderItems).orElseGet(ArrayList::new);
+        orderItemsList.stream()
+                .filter(item -> Objects.equals(item.getProductId(), incomingOrderItem.getProductId()))
+                .findFirst()
+                .ifPresentOrElse(
+                        existingItem -> existingItem.updateFrom(incomingOrderItem),
+                        () -> {
+                            incomingOrderItem.setOrder(this);
+                            orderItemsList.add(incomingOrderItem);
+                        });
         this.setOrderItems(orderItemsList);
         return this;
     }
