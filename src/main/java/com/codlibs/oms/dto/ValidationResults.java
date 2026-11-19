@@ -33,7 +33,7 @@ public record ValidationResults(Set<ValidationResult> successfulValidations, Set
     }
 
     public String mapFailed(Function<ValidationResult, String> mapper) {
-        return successfulValidations.stream()
+        return failedValidations.stream()
                 .map(mapper)
                 .collect(Collectors.joining("\n"));
     }
