@@ -33,6 +33,7 @@
 		<lombok.version>1.18.38</lombok.version>
 		<opencsv.version>5.9</opencsv.version>
 		<postgresql.version>42.7.6</postgresql.version>
+		<byte-buddy.version>1.17.8</byte-buddy.version>
 	</properties>
 
 	<dependencyManagement>
