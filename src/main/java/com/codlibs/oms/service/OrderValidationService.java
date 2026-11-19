@@ -1,6 +1,7 @@
 package com.codlibs.oms.service;
 
 import com.codlibs.oms.dto.ValidationResults;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.apache.commons.lang3.StringUtils.isBlank;
 
@@ -11,6 +12,7 @@ public class OrderValidationService {
         this.orderService = orderService;
     }
 
+    @Transactional(readOnly = true)
     public ValidationResults.ValidationResult validate(String orderId) {
         var orderOptional = orderService.getOrder(orderId);
         if (orderOptional.isEmpty()) {
