@@ -1,7 +1,16 @@
 data "aws_region" "current" {}
 
+resource "aws_sqs_queue" "order_management_dlq" {
+  name                      = "order-management-queue-dlq"
+  message_retention_seconds = 1209600
+}
+
 resource "aws_sqs_queue" "order_management_queue" {
   name = "order-management-queue"
+  redrive_policy = jsonencode({
+    deadLetterTargetArn = aws_sqs_queue.order_management_dlq.arn
+    maxReceiveCount     = 3
+  })
 }
 
 resource "aws_s3_bucket" "order_management_bucket" {
