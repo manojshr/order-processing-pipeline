@@ -44,7 +44,7 @@ public class ValidateOrderWorker {
     @WorkerTask(VALIDATE_ORDER_TASK)
     public Map<String, Object> validateOrderWorker(@InputParam("timestamp") String timestamp,
                                                              @InputParam("fileKey") String fileKey,
-                                                             @InputParam("state") String state) {
+                                                             @InputParam("state") String state) throws IOException {
 
         log.info("running worker: {}", VALIDATE_ORDER_TASK);
         var failedS3FilePath = MessageFormat.format(VALIDATE_ORDER_FILE_PATH, timestamp, state, "failed");
@@ -57,8 +57,6 @@ public class ValidateOrderWorker {
                 validationResults.add(orderValidationService.validate(orderId));
             }
             saveOrderValidationResults(failedS3FilePath, successS3FilePath, validationResults);
-        } catch (IOException ex) {
-            log.error("Error Reading File", ex);
         }
         return Map.of(
                 "timestamp", timestamp,

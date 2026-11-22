@@ -41,7 +41,7 @@ public class SplitOrderFilesWorker {
     public Map<String, Object> splitOrderFiles(
             @InputParam("timestamp") String timestamp,
             @InputParam("fileKey") String fileKey
-    ) {
+    ) throws IOException {
         log.info("Invoking Worker: {}", SPLIT_ORDER_FILES_WORKER);
         var ordersByStateFileKey = new HashMap<StateKey, Set<String>>();
         try (var reader = s3Service.readFile(fileKey)) {
@@ -59,8 +59,6 @@ public class SplitOrderFilesWorker {
                 });
             }
             saveOrdersByStateFileKey(ordersByStateFileKey);
-        } catch (IOException ex) {
-            log.error("Error Reading File");
         }
         return Map.of(
                 "splitOrderKeys", splitOrderKeys(timestamp, ordersByStateFileKey)
