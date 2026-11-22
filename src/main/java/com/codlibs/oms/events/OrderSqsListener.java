@@ -45,7 +45,7 @@ public class OrderSqsListener {
         this.deadLetterQueue = deadLetterQueue;
     }
 
-    @SqsListener(value = "${oms.queue.name}", acknowledgementMode = "ON_SUCCESS", messageVisibilitySeconds = "60")
+    @SqsListener(value = "${oms.queue.name}", acknowledgementMode = "ON_SUCCESS", messageVisibilitySeconds = "${oms.queue.visibility-seconds}")
     void handleS3BucketOrderEvent(Message message) {
         logger.info("Received SQS message: {}", message.body());
         readSqsMessageRecords(message)

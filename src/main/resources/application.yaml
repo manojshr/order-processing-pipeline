@@ -44,6 +44,7 @@ oms:
   queue:
     name: order-management-queue
     dead-letter-name: order-management-queue-dlq
+    visibility-seconds: 60
     enabled: true
   bucket:
     name: order-management-bucket
