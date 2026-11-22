@@ -25,7 +25,8 @@ public class OrkesWorkflowService extends AbstractWorkflowService {
                 "bucket", sqsMessageRecord.s3Metadata().bucket().name(),
                 "fileKey", sqsMessageRecord.s3Metadata().s3Object().key()
         );
-        String workflowId = super.triggerWorkflow(WORKFLOW_NAME, input);
-        logger.info("Triggered workflow with ID: {}", workflowId);
+        var idempotencyKey = sqsMessageRecord.idempotencyKey();
+        String workflowId = super.triggerWorkflow(WORKFLOW_NAME, input, idempotencyKey);
+        logger.info("Triggered workflow with ID: {} for key: {}", workflowId, idempotencyKey);
     }
 }

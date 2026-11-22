@@ -17,6 +17,13 @@ resource "aws_s3_bucket" "order_management_bucket" {
   bucket = "order-management-bucket"
 }
 
+resource "aws_s3_bucket_versioning" "order_management_bucket_versioning" {
+  bucket = aws_s3_bucket.order_management_bucket.id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
 resource "aws_s3_bucket_notification" "order_management_bucket_queue_notifications" {
   bucket = aws_s3_bucket.order_management_bucket.id
 
