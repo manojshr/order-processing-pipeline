@@ -42,12 +42,13 @@ public class SplitOrderFilesWorker {
     public Map<String, Object> splitOrderFiles(
             @InputParam("timestamp") String timestamp,
             @InputParam("uploadedAt") String uploadedAt,
-            @InputParam("fileKey") String fileKey
+            @InputParam("fileKey") String fileKey,
+            @InputParam("versionId") String versionId
     ) throws IOException {
         log.info("Invoking Worker: {}", SPLIT_ORDER_FILES_WORKER);
         var revision = Instant.parse(uploadedAt);
         var ordersByStateFileKey = new HashMap<StateKey, Set<String>>();
-        try (var reader = s3Service.readFile(fileKey)) {
+        try (var reader = s3Service.readFile(fileKey, versionId)) {
             var orderIter = csvParser.csvToBeanIterator(reader, Order.class);
             while (orderIter.hasNext()) {
                 Order order = orderIter.next();

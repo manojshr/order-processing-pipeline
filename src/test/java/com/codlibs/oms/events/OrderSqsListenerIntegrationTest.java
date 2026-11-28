@@ -119,7 +119,9 @@ class OrderSqsListenerIntegrationTest {
         verify(workflowClient, timeout(20_000)).startWorkflow(request.capture());
         assertThat(request.getValue().getIdempotencyKey())
                 .isEqualTo("order-management-bucket/oms/input/orders.csv#version-1");
-        assertThat(request.getValue().getInput()).containsEntry("uploadedAt", "2026-11-20T10:00:00.123Z");
+        assertThat(request.getValue().getInput())
+                .containsEntry("uploadedAt", "2026-11-20T10:00:00.123Z")
+                .containsEntry("versionId", "version-1");
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(messagesIn(QUEUE)).isZero());
         assertThat(messagesIn(DLQ)).isZero();
     }

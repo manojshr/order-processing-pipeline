@@ -11,7 +11,8 @@
         "timestamp": "${workflow.input.timestamp}",
         "uploadedAt": "${workflow.input.uploadedAt}",
         "bucket": "${workflow.input.bucket}",
-        "fileKey": "${workflow.input.fileKey}"
+        "fileKey": "${workflow.input.fileKey}",
+        "versionId": "${workflow.input.versionId}"
       }
     },
     {
@@ -39,7 +40,8 @@
     "timestamp",
     "uploadedAt",
     "bucket",
-    "fileKey"
+    "fileKey",
+    "versionId"
   ],
   "outputParameters": {
     "summary": "${completion_summary.output.summary}"

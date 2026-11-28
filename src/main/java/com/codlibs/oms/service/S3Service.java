@@ -1,15 +1,15 @@
 package com.codlibs.oms.service;
 
-import software.amazon.awssdk.core.ResponseInputStream;
 import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.GetObjectRequest;
-import software.amazon.awssdk.services.s3.model.GetObjectResponse;
 import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+
+import static org.apache.commons.lang3.StringUtils.isBlank;
 
 public class S3Service {
 
@@ -23,15 +23,16 @@ public class S3Service {
     }
 
     public BufferedReader readFile(String fileKey) {
-        return new BufferedReader(new InputStreamReader(openFileForReading(fileKey), StandardCharsets.UTF_8));
+        return readFile(fileKey, null);
     }
 
-    public ResponseInputStream<GetObjectResponse> openFileForReading(String fileKey) {
+    public BufferedReader readFile(String fileKey, String versionId) {
         var getObjectRequest = GetObjectRequest.builder()
                 .bucket(bucket)
                 .key(fileKey)
+                .versionId(isBlank(versionId) ? null : versionId)
                 .build();
-        return s3Client.getObject(getObjectRequest);
+        return new BufferedReader(new InputStreamReader(s3Client.getObject(getObjectRequest), StandardCharsets.UTF_8));
     }
 
     public void uploadContent(String fileKey, String content) {
