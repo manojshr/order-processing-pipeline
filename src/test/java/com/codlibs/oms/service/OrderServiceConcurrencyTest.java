@@ -1,6 +1,7 @@
 package com.codlibs.oms.service;
 
 import com.codlibs.oms.dto.Order;
+import com.codlibs.oms.pricing.PricingProperties;
 import com.codlibs.oms.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,7 +23,9 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.util.Map;
 import java.time.Instant;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +57,10 @@ class OrderServiceConcurrencyTest {
 
         @Bean
         OrderValidationService orderValidationService(OrderService orderService) {
-            return new OrderValidationService(orderService);
+            return new OrderValidationService(orderService, new PricingProperties(
+                    "KA",
+                    new PricingProperties.Shipping(new BigDecimal("40.00"), new BigDecimal("80.00")),
+                    Map.of("electronics", new BigDecimal("18"))));
         }
     }
 
@@ -121,7 +127,7 @@ class OrderServiceConcurrencyTest {
 
     @Test
     void validationOfStaleDataCannotMarkNewDataValidated() {
-        orderService.upsert(row(PRODUCT_ID, 1, 100.0), MONDAY);
+        orderService.upsert(row(PRODUCT_ID, 1, new BigDecimal("100.00")), MONDAY);
 
         var validation = new TransactionTemplate(transactionManager);
         var tuesdayUpload = new TransactionTemplate(transactionManager);
@@ -129,7 +135,7 @@ class OrderServiceConcurrencyTest {
 
         var conflict = catchThrowable(() -> validation.executeWithoutResult(status -> {
             var validationCopy = orderService.getOrder(ORDER_ID).orElseThrow();
-            assertThat(validationCopy.getOrderItems().getFirst().getProductUnitPrice()).isEqualTo(100.0);
+            assertThat(validationCopy.getOrderItems().getFirst().getProductUnitPrice()).isEqualByComparingTo("100.00");
 
             tuesdayUpload.executeWithoutResult(inner -> orderService.upsert(row(PRODUCT_ID, 1, null), TUESDAY));
 
@@ -146,10 +152,10 @@ class OrderServiceConcurrencyTest {
     }
 
     private static Order row(String productId, int quantity) {
-        return row(productId, quantity, 100.0);
+        return row(productId, quantity, new BigDecimal("100.00"));
     }
 
-    private static Order row(String productId, int quantity, Double unitPrice) {
+    private static Order row(String productId, int quantity, BigDecimal unitPrice) {
         var row = new Order();
         row.setOrderId(ORDER_ID);
         row.setStateCode("KA");
@@ -159,6 +165,7 @@ class OrderServiceConcurrencyTest {
         row.setCustomerPhone("98450 00000");
         row.setProductId(productId);
         row.setProductName("Keyboard");
+        row.setProductCategory("Electronics");
         row.setProductQuantity(quantity);
         row.setProductUnitPrice(unitPrice);
         return row;

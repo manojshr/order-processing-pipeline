@@ -1,10 +1,10 @@
 package com.codlibs.oms.model;
 
+import com.codlibs.oms.pricing.PriceBreakdown;
+import com.codlibs.oms.pricing.PriceLine;
 import jakarta.persistence.*;
 import lombok.*;
 
-import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -127,15 +127,16 @@ public class Order {
         return this;
     }
 
-    public Order enrich() {
-        var itemsSubtotal = orderItems.stream()
-                .map(item -> BigDecimal.valueOf(item.getProductUnitPrice())
-                        .multiply(BigDecimal.valueOf(item.getProductQuantity())))
-                .reduce(BigDecimal.ZERO, BigDecimal::add)
-                .setScale(2, RoundingMode.HALF_UP);
+    public List<PriceLine> priceLines() {
+        return orderItems.stream()
+                .map(item -> new PriceLine(item.getProductCategory(), item.getProductUnitPrice(), item.getProductQuantity()))
+                .toList();
+    }
+
+    public Order enrich(PriceBreakdown price) {
         moveTo(OrderStage.ENRICHED);
-        orderProcessing.setItemsSubtotal(itemsSubtotal);
-        orderProcessing.setTotalAmount(itemsSubtotal);
+        orderItems.forEach(item -> item.setGstRate(price.rateFor(item.getProductCategory())));
+        orderProcessing.applyPrice(price);
         return this;
     }
 

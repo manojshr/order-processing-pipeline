@@ -3,6 +3,8 @@ package com.codlibs.oms.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+
 @Entity(name = "order_items")
 @Table(name = "order_items", schema = "oms", uniqueConstraints = @UniqueConstraint(columnNames = {"order_id", "product_id"}))
 @Getter
@@ -27,7 +29,10 @@ public class OrderItem {
     private Integer productQuantity;
 
     @Column(name = "product_unit_price")
-    private Double productUnitPrice;
+    private BigDecimal productUnitPrice;
+
+    @Column(name = "gst_rate")
+    private BigDecimal gstRate;
 
     @Column(name = "product_category")
     private String productCategory;

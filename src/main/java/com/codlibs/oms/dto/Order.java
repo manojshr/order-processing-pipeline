@@ -5,6 +5,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.math.BigDecimal;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -55,7 +57,7 @@ public class Order {
     private Integer productQuantity;
 
     @CsvBindByName(column = "product_unit_price")
-    private Double productUnitPrice;
+    private BigDecimal productUnitPrice;
 
     @CsvBindByName(column = "product_category")
     private String productCategory;

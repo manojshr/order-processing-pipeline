@@ -41,6 +41,17 @@ logging:
     path: /tmp/logs
 
 oms:
+  pricing:
+    warehouse-state: KA
+    shipping:
+      same-state: 40.00
+      other-state: 80.00
+    gst-rates:
+      books: 0
+      clothing: 5
+      beauty: 18
+      home: 18
+      electronics: 18
   queue:
     name: order-management-queue
     dead-letter-name: order-management-queue-dlq

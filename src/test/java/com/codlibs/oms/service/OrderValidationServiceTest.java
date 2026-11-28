@@ -4,8 +4,11 @@ import com.codlibs.oms.model.Order;
 import com.codlibs.oms.model.OrderItem;
 import com.codlibs.oms.model.OrderProcessing;
 import com.codlibs.oms.model.OrderStage;
+import com.codlibs.oms.pricing.PricingProperties;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -16,7 +19,10 @@ class OrderValidationServiceTest {
 
     private final OrderService orderService = mock(OrderService.class);
 
-    private final OrderValidationService validationService = new OrderValidationService(orderService);
+    private final OrderValidationService validationService = new OrderValidationService(orderService, new PricingProperties(
+            "KA",
+            new PricingProperties.Shipping(new BigDecimal("40.00"), new BigDecimal("80.00")),
+            Map.of("electronics", new BigDecimal("18"))));
 
     @Test
     void validOrderPasses() {
@@ -80,6 +86,16 @@ class OrderValidationServiceTest {
     }
 
     @Test
+    void itemWithUnknownCategoryFails() {
+        var order = validOrder();
+        order.getOrderItems().getFirst().setProductCategory("Toys");
+        givenOrder(order);
+
+        assertThat(validationService.validate("order-1").errors()).isEqualTo("No GST rate for category Toys");
+        assertThat(order.getOrderProcessing().getOrderStage()).isEqualTo(OrderStage.REJECTED);
+    }
+
+    @Test
     void failedOrderIsRejectedWithReason() {
         var order = validOrder();
         order.setCustomerEmail(null);
@@ -105,6 +121,6 @@ class OrderValidationServiceTest {
                 .customerPhone("555-0100")
                 .build()
                 .withOrderProcessing(OrderProcessing.initial());
-        return order.addOrderItem(OrderItem.builder().productId("product-1").productQuantity(1).productUnitPrice(10.0).build());
+        return order.addOrderItem(OrderItem.builder().productId("product-1").productQuantity(1).productUnitPrice(BigDecimal.TEN).productCategory("Electronics").build());
     }
 }

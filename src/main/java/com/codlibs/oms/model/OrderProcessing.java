@@ -1,5 +1,7 @@
 package com.codlibs.oms.model;
 
+import com.codlibs.oms.pricing.PriceBreakdown;
+import com.codlibs.oms.pricing.TaxType;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -36,6 +38,19 @@ public class OrderProcessing {
     @Column(name = "items_subtotal", precision = 10, scale = 2)
     private BigDecimal itemsSubtotal;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tax_type", length = 20)
+    private TaxType taxType;
+
+    @Column(name = "cgst", precision = 10, scale = 2)
+    private BigDecimal cgst;
+
+    @Column(name = "sgst", precision = 10, scale = 2)
+    private BigDecimal sgst;
+
+    @Column(name = "igst", precision = 10, scale = 2)
+    private BigDecimal igst;
+
     @Column(name = "tax_amount", precision = 10, scale = 2)
     private BigDecimal taxAmount;
 
@@ -61,11 +76,22 @@ public class OrderProcessing {
 
     public static OrderProcessing initial() {
         return OrderProcessing.builder()
-                .currency("USD")
+                .currency("INR")
                 .orderStage(OrderStage.RECEIVED)
                 .validationStatus("PENDING")
                 .lastUpdatedAt(LocalDateTime.now())
                 .build();
+    }
+
+    void applyPrice(PriceBreakdown price) {
+        this.itemsSubtotal = price.subtotal();
+        this.taxType = price.taxType();
+        this.cgst = price.cgst();
+        this.sgst = price.sgst();
+        this.igst = price.igst();
+        this.taxAmount = price.tax();
+        this.shippingCost = price.shipping();
+        this.totalAmount = price.total();
     }
 
     void moveTo(OrderStage next) {

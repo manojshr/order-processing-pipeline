@@ -1,5 +1,7 @@
 package com.codlibs.oms.config;
 
+import com.codlibs.oms.pricing.PriceCalculator;
+import com.codlibs.oms.pricing.PricingProperties;
 import com.codlibs.oms.repository.OrderRepository;
 import com.codlibs.oms.service.OrderEnrichmentService;
 import com.codlibs.oms.service.OrderService;
@@ -8,11 +10,13 @@ import com.codlibs.oms.service.S3Service;
 import com.codlibs.oms.service.orkes.OrkesWorkflowService;
 import com.netflix.conductor.client.http.WorkflowClient;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import software.amazon.awssdk.services.s3.S3Client;
 
 @Configuration
+@EnableConfigurationProperties(PricingProperties.class)
 public class ServicesConfig {
 
     @Bean
@@ -31,12 +35,17 @@ public class ServicesConfig {
     }
 
     @Bean
-    public OrderValidationService orderValidationService(OrderService orderService) {
-        return new OrderValidationService(orderService);
+    public OrderValidationService orderValidationService(OrderService orderService, PricingProperties pricingProperties) {
+        return new OrderValidationService(orderService, pricingProperties);
     }
 
     @Bean
-    public OrderEnrichmentService orderEnrichmentService(OrderService orderService) {
-        return new OrderEnrichmentService(orderService);
+    public PriceCalculator priceCalculator(PricingProperties pricingProperties) {
+        return new PriceCalculator(pricingProperties);
+    }
+
+    @Bean
+    public OrderEnrichmentService orderEnrichmentService(OrderService orderService, PriceCalculator priceCalculator) {
+        return new OrderEnrichmentService(orderService, priceCalculator);
     }
 }
