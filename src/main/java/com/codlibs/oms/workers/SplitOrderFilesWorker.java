@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.text.MessageFormat;
+import java.time.Instant;
 import java.util.*;
 
 import static java.util.Objects.isNull;
@@ -40,15 +41,17 @@ public class SplitOrderFilesWorker {
     @WorkerTask(SPLIT_ORDER_FILES_WORKER)
     public Map<String, Object> splitOrderFiles(
             @InputParam("timestamp") String timestamp,
+            @InputParam("uploadedAt") String uploadedAt,
             @InputParam("fileKey") String fileKey
     ) throws IOException {
         log.info("Invoking Worker: {}", SPLIT_ORDER_FILES_WORKER);
+        var revision = Instant.parse(uploadedAt);
         var ordersByStateFileKey = new HashMap<StateKey, Set<String>>();
         try (var reader = s3Service.readFile(fileKey)) {
             var orderIter = csvParser.csvToBeanIterator(reader, Order.class);
             while (orderIter.hasNext()) {
                 Order order = orderIter.next();
-                orderService.upsert(order);
+                orderService.upsert(order, revision);
                 var key = StateKey.buildStateKey(order.state(), timestamp);
                 ordersByStateFileKey.compute(key, (stateKey, stateOrderIdSet) -> {
                     if (isNull(stateOrderIdSet)) {

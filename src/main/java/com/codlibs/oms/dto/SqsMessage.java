@@ -7,7 +7,8 @@ import java.util.List;
 public record SqsMessage(
         @JsonProperty("Records") List<Record> records
 ) {
-    public record Record(@JsonProperty("s3") S3Metadata s3Metadata) {
+    public record Record(@JsonProperty("eventTime") String eventTime,
+                         @JsonProperty("s3") S3Metadata s3Metadata) {
 
         public String idempotencyKey() {
             var object = s3Metadata.s3Object();

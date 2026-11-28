@@ -2,6 +2,7 @@ package com.codlibs.oms.service;
 
 import com.codlibs.oms.dto.Order;
 import com.codlibs.oms.repository.OrderRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -21,6 +22,9 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
@@ -33,6 +37,9 @@ class OrderServiceConcurrencyTest {
 
     private static final String ORDER_ID = "42";
     private static final String PRODUCT_ID = "P1";
+    private static final Instant SUNDAY = Instant.parse("2026-11-22T10:00:00Z");
+    private static final Instant MONDAY = Instant.parse("2026-11-23T10:00:00Z");
+    private static final Instant TUESDAY = Instant.parse("2026-11-24T10:00:00Z");
 
     @Container
     @ServiceConnection
@@ -55,9 +62,14 @@ class OrderServiceConcurrencyTest {
     @Autowired
     private JdbcTemplate jdbc;
 
+    @BeforeEach
+    void emptyTables() {
+        jdbc.update("delete from oms.orders");
+    }
+
     @Test
     void olderRunCannotOverwriteNewerUpdate() {
-        orderService.upsert(row(1));
+        orderService.upsert(row(PRODUCT_ID, 1), SUNDAY);
 
         var monday = new TransactionTemplate(transactionManager);
         var tuesday = new TransactionTemplate(transactionManager);
@@ -68,35 +80,60 @@ class OrderServiceConcurrencyTest {
             assertThat(mondayCopy.getOrderItems().getFirst().getProductQuantity()).isEqualTo(1);
             assertThat(mondayCopy.getVersion()).as("Monday read version").isZero();
 
-            tuesday.executeWithoutResult(inner -> orderService.upsert(row(5)));
+            tuesday.executeWithoutResult(inner -> orderService.upsert(row(PRODUCT_ID, 5), TUESDAY));
             assertThat(versionInDatabase()).as("version after Tuesday's commit").isEqualTo(1);
 
-            orderService.upsert(row(3));
+            orderService.upsert(row(PRODUCT_ID, 3), MONDAY);
         }));
 
-        assertThat(quantityInDatabase()).as("Tuesday's update must survive").isEqualTo(5);
+        assertThat(quantityInDatabase(PRODUCT_ID)).as("Tuesday's update must survive").isEqualTo(5);
         assertThat(versionInDatabase()).as("Monday's write must not land").isEqualTo(1);
         assertThat(conflict).isInstanceOf(OptimisticLockingFailureException.class);
     }
 
-    private static Order row(int quantity) {
+    @Test
+    void retryOfOlderUploadIsSkipped() {
+        orderService.upsert(row(PRODUCT_ID, 1), SUNDAY);
+        orderService.upsert(row(PRODUCT_ID, 5), TUESDAY);
+
+        orderService.upsert(row(PRODUCT_ID, 3), MONDAY);
+
+        assertThat(quantityInDatabase(PRODUCT_ID)).as("Tuesday's update must survive the retry").isEqualTo(5);
+        assertThat(revisionInDatabase()).isEqualTo(TUESDAY);
+    }
+
+    @Test
+    void rowsFromSameUploadAllApply() {
+        orderService.upsert(row(PRODUCT_ID, 1), MONDAY);
+        orderService.upsert(row("P2", 2), MONDAY);
+
+        assertThat(quantityInDatabase(PRODUCT_ID)).isEqualTo(1);
+        assertThat(quantityInDatabase("P2")).isEqualTo(2);
+    }
+
+    private static Order row(String productId, int quantity) {
         var row = new Order();
         row.setOrderId(ORDER_ID);
         row.setStateCode("KA");
         row.setShippingAddress("12 MG Road, Bengaluru");
-        row.setProductId(PRODUCT_ID);
+        row.setProductId(productId);
         row.setProductName("Keyboard");
         row.setProductQuantity(quantity);
         return row;
     }
 
-    private Integer quantityInDatabase() {
+    private Integer quantityInDatabase(String productId) {
         return jdbc.queryForObject(
                 "select product_quantity from oms.order_items where order_id = ? and product_id = ?",
-                Integer.class, ORDER_ID, PRODUCT_ID);
+                Integer.class, ORDER_ID, productId);
     }
 
     private Long versionInDatabase() {
         return jdbc.queryForObject("select version from oms.orders where order_id = ?", Long.class, ORDER_ID);
+    }
+
+    private Instant revisionInDatabase() {
+        return jdbc.queryForObject("select revision from oms.orders where order_id = ?", Timestamp.class, ORDER_ID)
+                .toInstant();
     }
 }

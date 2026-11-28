@@ -119,6 +119,7 @@ class OrderSqsListenerIntegrationTest {
         verify(workflowClient, timeout(20_000)).startWorkflow(request.capture());
         assertThat(request.getValue().getIdempotencyKey())
                 .isEqualTo("order-management-bucket/oms/input/orders.csv#version-1");
+        assertThat(request.getValue().getInput()).containsEntry("uploadedAt", "2026-11-20T10:00:00.123Z");
         await().atMost(Duration.ofSeconds(20)).untilAsserted(() -> assertThat(messagesIn(QUEUE)).isZero());
         assertThat(messagesIn(DLQ)).isZero();
     }
@@ -171,7 +172,7 @@ class OrderSqsListenerIntegrationTest {
 
     private static String s3Event(String versionId) {
         return """
-                {"Records": [{"s3": {
+                {"Records": [{"eventTime": "2026-11-20T10:00:00.123Z", "s3": {
                     "bucket": {"name": "order-management-bucket"},
                     "object": {"key": "oms/input/orders.csv", "versionId": "%s"}
                 }}]}""".formatted(versionId);

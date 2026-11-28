@@ -9,6 +9,7 @@
       "type": "SIMPLE",
       "inputParameters": {
         "timestamp": "${workflow.input.timestamp}",
+        "uploadedAt": "${workflow.input.uploadedAt}",
         "bucket": "${workflow.input.bucket}",
         "fileKey": "${workflow.input.fileKey}"
       }
@@ -36,6 +37,7 @@
   ],
   "inputParameters": [
     "timestamp",
+    "uploadedAt",
     "bucket",
     "fileKey"
   ],

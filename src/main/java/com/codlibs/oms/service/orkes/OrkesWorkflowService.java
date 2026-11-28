@@ -22,6 +22,7 @@ public class OrkesWorkflowService extends AbstractWorkflowService {
                 "stage", "initial",
                 "step", 1,
                 "timestamp", String.valueOf(System.currentTimeMillis()),
+                "uploadedAt", sqsMessageRecord.eventTime(),
                 "bucket", sqsMessageRecord.s3Metadata().bucket().name(),
                 "fileKey", sqsMessageRecord.s3Metadata().s3Object().key()
         );

@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS oms.orders (
     order_coupon_code VARCHAR(50),
     gift_message TEXT,
     version BIGINT NOT NULL DEFAULT 0,
+    revision TIMESTAMP WITH TIME ZONE,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );

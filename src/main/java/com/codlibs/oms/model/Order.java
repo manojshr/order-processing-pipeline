@@ -3,6 +3,7 @@ package com.codlibs.oms.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -68,6 +69,9 @@ public class Order {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
+    @Column(name = "revision")
+    private Instant revision;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> orderItems = new ArrayList<>();
 
@@ -107,6 +111,10 @@ public class Order {
         this.setOrderItems(orderItemsList);
         this.setUpdatedAt(LocalDateTime.now());
         return this;
+    }
+
+    public boolean isNewerThan(Instant incomingRevision) {
+        return revision != null && revision.isAfter(incomingRevision);
     }
 
     public Order withOrderProcessing(OrderProcessing orderProcessing) {
