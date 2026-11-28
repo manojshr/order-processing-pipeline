@@ -3,6 +3,8 @@ package com.codlibs.oms.workers;
 import com.codlibs.oms.dto.Order;
 import com.codlibs.oms.service.CsvParser;
 import com.codlibs.oms.service.OrderService;
+import com.codlibs.oms.service.OrderSnapshotIterator;
+import com.codlibs.oms.service.UpsertOutcome;
 import com.codlibs.oms.service.S3Service;
 import com.netflix.conductor.sdk.workflow.task.InputParam;
 import com.netflix.conductor.sdk.workflow.task.WorkerTask;
@@ -14,8 +16,6 @@ import java.io.IOException;
 import java.text.MessageFormat;
 import java.time.Instant;
 import java.util.*;
-
-import static java.util.Objects.isNull;
 
 @Component
 public class SplitOrderFilesWorker {
@@ -48,24 +48,25 @@ public class SplitOrderFilesWorker {
         log.info("Invoking Worker: {}", SPLIT_ORDER_FILES_WORKER);
         var revision = Instant.parse(uploadedAt);
         var ordersByStateFileKey = new HashMap<StateKey, Set<String>>();
+        var outcomes = new EnumMap<UpsertOutcome, Integer>(UpsertOutcome.class);
         try (var reader = s3Service.readFile(fileKey, versionId)) {
-            var orderIter = csvParser.csvToBeanIterator(reader, Order.class);
-            while (orderIter.hasNext()) {
-                Order order = orderIter.next();
-                orderService.upsert(order, revision);
-                var key = StateKey.buildStateKey(order.state(), timestamp);
-                ordersByStateFileKey.compute(key, (stateKey, stateOrderIdSet) -> {
-                    if (isNull(stateOrderIdSet)) {
-                        stateOrderIdSet = new HashSet<>();
-                    }
-                    stateOrderIdSet.add(order.getOrderId());
-                    return stateOrderIdSet;
-                });
+            var snapshots = new OrderSnapshotIterator(csvParser.csvToBeanIterator(reader, Order.class));
+            while (snapshots.hasNext()) {
+                var snapshot = snapshots.next();
+                var outcome = orderService.upsert(snapshot, revision);
+                outcomes.merge(outcome, 1, Integer::sum);
+                if (outcome == UpsertOutcome.APPLIED) {
+                    ordersByStateFileKey
+                            .computeIfAbsent(StateKey.buildStateKey(snapshot.stateCode(), timestamp), key -> new HashSet<>())
+                            .add(snapshot.orderId());
+                }
             }
             saveOrdersByStateFileKey(ordersByStateFileKey);
         }
+        log.info("Split {} into {} state files, outcomes {}", fileKey, ordersByStateFileKey.size(), outcomes);
         return Map.of(
-                "splitOrderKeys", splitOrderKeys(timestamp, ordersByStateFileKey)
+                "splitOrderKeys", splitOrderKeys(timestamp, ordersByStateFileKey),
+                "outcomes", outcomes
         );
     }
 

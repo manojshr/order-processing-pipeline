@@ -1,9 +1,7 @@
 package com.codlibs.oms.service;
 
+import com.codlibs.oms.dto.OrderSnapshot;
 import com.codlibs.oms.model.Order;
-import com.codlibs.oms.model.OrderItem;
-import com.codlibs.oms.model.OrderProcessing;
-import com.codlibs.oms.model.OrderStage;
 import com.codlibs.oms.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,19 +21,24 @@ public class OrderService {
     }
 
     @Transactional
-    public void upsert(com.codlibs.oms.dto.Order orderDto, Instant revision) {
-        var existingOrderOptional = orderRepository.findByOrderId(orderDto.getOrderId());
+    public UpsertOutcome upsert(OrderSnapshot snapshot, Instant revision) {
+        var existingOrderOptional = orderRepository.findByOrderId(snapshot.orderId());
         if (existingOrderOptional.filter(existingOrder -> existingOrder.isNewerThan(revision)).isPresent()) {
-            log.info("Skipping stale row for order {}: revision {} is older than saved {}",
-                    orderDto.getOrderId(), revision, existingOrderOptional.get().getRevision());
-            return;
+            log.info("Skipping stale snapshot for order {}: revision {} is older than saved {}",
+                    snapshot.orderId(), revision, existingOrderOptional.get().getRevision());
+            return UpsertOutcome.SKIPPED_STALE;
         }
-        var orderItem = OrderItem.from(orderDto);
-        var orderToBeSaved = existingOrderOptional
-                .map(existingOrder -> existingOrder.addOrderItem(orderItem).moveTo(OrderStage.RECEIVED))
-                .orElseGet(() -> Order.from(orderDto, orderItem).withOrderProcessing(OrderProcessing.initial()));
-        orderToBeSaved.setRevision(revision);
-        orderRepository.save(orderToBeSaved);
+        var order = existingOrderOptional
+                .map(existingOrder -> existingOrder.replaceWith(snapshot))
+                .orElseGet(() -> Order.from(snapshot));
+        order.setRevision(revision);
+        if (!snapshot.hasOneState()) {
+            order.reject("Rows disagree on state_code: " + snapshot.stateCodes());
+            orderRepository.save(order);
+            return UpsertOutcome.REJECTED;
+        }
+        orderRepository.save(order);
+        return UpsertOutcome.APPLIED;
     }
 
     public Optional<Order> getOrder(String orderId) {

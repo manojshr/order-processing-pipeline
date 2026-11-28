@@ -1,5 +1,6 @@
 package com.codlibs.oms.model;
 
+import com.codlibs.oms.dto.OrderSnapshot;
 import com.codlibs.oms.pricing.PriceBreakdown;
 import com.codlibs.oms.pricing.PriceLine;
 import jakarta.persistence.*;
@@ -80,23 +81,33 @@ public class Order {
     @OneToOne(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private OrderProcessing orderProcessing;
 
-    public static Order from(com.codlibs.oms.dto.Order orderDto, OrderItem orderItem) {
-        var order = Order.builder()
-                .orderId(orderDto.getOrderId())
-                .customerId(orderDto.getCustomerId())
-                .orderDate(orderDto.getOrderDate())
-                .paymentMethod(orderDto.getPaymentMethod())
-                .billingAddress(orderDto.getBillingAddress())
-                .shippingAddress(orderDto.getShippingAddress())
-                .stateCode(orderDto.getStateCode())
-                .customerEmail(orderDto.getCustomerEmail())
-                .customerPhone(orderDto.getCustomerPhone())
-                .specialInstructions(orderDto.getSpecialInstructions())
-                .orderCouponCode(orderDto.getOrderCouponCode())
-                .giftMessage(orderDto.getGiftMessage())
-                .build();
-        order.addOrderItem(orderItem);
-        return order;
+    public static Order from(OrderSnapshot snapshot) {
+        var order = Order.builder().orderId(snapshot.orderId()).build();
+        order.copyDetailsFrom(snapshot.header());
+        snapshot.rows().forEach(row -> order.addOrderItem(OrderItem.from(row)));
+        return order.withOrderProcessing(OrderProcessing.initial());
+    }
+
+    public Order replaceWith(OrderSnapshot snapshot) {
+        copyDetailsFrom(snapshot.header());
+        var productIds = snapshot.productIds();
+        orderItems.removeIf(item -> !productIds.contains(item.getProductId()));
+        snapshot.rows().forEach(row -> addOrderItem(OrderItem.from(row)));
+        return moveTo(OrderStage.RECEIVED);
+    }
+
+    private void copyDetailsFrom(com.codlibs.oms.dto.Order header) {
+        this.customerId = header.getCustomerId();
+        this.orderDate = header.getOrderDate();
+        this.paymentMethod = header.getPaymentMethod();
+        this.billingAddress = header.getBillingAddress();
+        this.shippingAddress = header.getShippingAddress();
+        this.stateCode = header.getStateCode();
+        this.customerEmail = header.getCustomerEmail();
+        this.customerPhone = header.getCustomerPhone();
+        this.specialInstructions = header.getSpecialInstructions();
+        this.orderCouponCode = header.getOrderCouponCode();
+        this.giftMessage = header.getGiftMessage();
     }
 
     public Order addOrderItem(OrderItem incomingOrderItem) {

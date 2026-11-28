@@ -1,6 +1,7 @@
 package com.codlibs.oms.service;
 
 import com.codlibs.oms.dto.Order;
+import com.codlibs.oms.dto.OrderSnapshot;
 import com.codlibs.oms.pricing.PricingProperties;
 import com.codlibs.oms.repository.OrderRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
+import java.util.List;
 import java.util.Map;
 import java.time.Instant;
 
@@ -83,7 +85,7 @@ class OrderServiceConcurrencyTest {
 
     @Test
     void olderRunCannotOverwriteNewerUpdate() {
-        orderService.upsert(row(PRODUCT_ID, 1), SUNDAY);
+        orderService.upsert(snapshot(row(PRODUCT_ID, 1)), SUNDAY);
 
         var monday = new TransactionTemplate(transactionManager);
         var tuesday = new TransactionTemplate(transactionManager);
@@ -94,10 +96,10 @@ class OrderServiceConcurrencyTest {
             assertThat(mondayCopy.getOrderItems().getFirst().getProductQuantity()).isEqualTo(1);
             assertThat(mondayCopy.getVersion()).as("Monday read version").isZero();
 
-            tuesday.executeWithoutResult(inner -> orderService.upsert(row(PRODUCT_ID, 5), TUESDAY));
+            tuesday.executeWithoutResult(inner -> orderService.upsert(snapshot(row(PRODUCT_ID, 5)), TUESDAY));
             assertThat(versionInDatabase()).as("version after Tuesday's commit").isEqualTo(1);
 
-            orderService.upsert(row(PRODUCT_ID, 3), MONDAY);
+            orderService.upsert(snapshot(row(PRODUCT_ID, 3)), MONDAY);
         }));
 
         assertThat(quantityInDatabase(PRODUCT_ID)).as("Tuesday's update must survive").isEqualTo(5);
@@ -107,19 +109,18 @@ class OrderServiceConcurrencyTest {
 
     @Test
     void retryOfOlderUploadIsSkipped() {
-        orderService.upsert(row(PRODUCT_ID, 1), SUNDAY);
-        orderService.upsert(row(PRODUCT_ID, 5), TUESDAY);
+        orderService.upsert(snapshot(row(PRODUCT_ID, 1)), SUNDAY);
+        orderService.upsert(snapshot(row(PRODUCT_ID, 5)), TUESDAY);
 
-        orderService.upsert(row(PRODUCT_ID, 3), MONDAY);
+        orderService.upsert(snapshot(row(PRODUCT_ID, 3)), MONDAY);
 
         assertThat(quantityInDatabase(PRODUCT_ID)).as("Tuesday's update must survive the retry").isEqualTo(5);
         assertThat(revisionInDatabase()).isEqualTo(TUESDAY);
     }
 
     @Test
-    void rowsFromSameUploadAllApply() {
-        orderService.upsert(row(PRODUCT_ID, 1), MONDAY);
-        orderService.upsert(row("P2", 2), MONDAY);
+    void rowsOfOneOrderApplyTogether() {
+        orderService.upsert(snapshot(row(PRODUCT_ID, 1), row("P2", 2)), MONDAY);
 
         assertThat(quantityInDatabase(PRODUCT_ID)).isEqualTo(1);
         assertThat(quantityInDatabase("P2")).isEqualTo(2);
@@ -127,7 +128,7 @@ class OrderServiceConcurrencyTest {
 
     @Test
     void validationOfStaleDataCannotMarkNewDataValidated() {
-        orderService.upsert(row(PRODUCT_ID, 1, new BigDecimal("100.00")), MONDAY);
+        orderService.upsert(snapshot(row(PRODUCT_ID, 1, new BigDecimal("100.00"))), MONDAY);
 
         var validation = new TransactionTemplate(transactionManager);
         var tuesdayUpload = new TransactionTemplate(transactionManager);
@@ -137,7 +138,7 @@ class OrderServiceConcurrencyTest {
             var validationCopy = orderService.getOrder(ORDER_ID).orElseThrow();
             assertThat(validationCopy.getOrderItems().getFirst().getProductUnitPrice()).isEqualByComparingTo("100.00");
 
-            tuesdayUpload.executeWithoutResult(inner -> orderService.upsert(row(PRODUCT_ID, 1, null), TUESDAY));
+            tuesdayUpload.executeWithoutResult(inner -> orderService.upsert(snapshot(row(PRODUCT_ID, 1, null)), TUESDAY));
 
             orderValidationService.validate(ORDER_ID);
         }));
@@ -149,6 +150,38 @@ class OrderServiceConcurrencyTest {
 
         assertThat(retry.errors()).isEqualTo("Order item price or quantity is missing");
         assertThat(stageInDatabase()).isEqualTo("REJECTED");
+    }
+
+    @Test
+    void newerFileReplacesDetailsAndRemovesMissingItems() {
+        orderService.upsert(snapshot(row(PRODUCT_ID, 1), row("P2", 2)), MONDAY);
+
+        var tuesdayRow = row(PRODUCT_ID, 1);
+        tuesdayRow.setShippingAddress("45 New Road, Bengaluru");
+        var outcome = orderService.upsert(snapshot(tuesdayRow), TUESDAY);
+
+        assertThat(outcome).isEqualTo(UpsertOutcome.APPLIED);
+        assertThat(jdbc.queryForList("select product_id from oms.order_items where order_id = ?", String.class, ORDER_ID))
+                .as("P2 is gone from Tuesday's file").containsExactly(PRODUCT_ID);
+        assertThat(jdbc.queryForObject("select shipping_address from oms.orders where order_id = ?", String.class, ORDER_ID))
+                .isEqualTo("45 New Road, Bengaluru");
+    }
+
+    @Test
+    void rowsThatDisagreeOnStateAreRejected() {
+        var mumbaiRow = row("P2", 1);
+        mumbaiRow.setStateCode("MH");
+
+        var outcome = orderService.upsert(snapshot(row(PRODUCT_ID, 1), mumbaiRow), MONDAY);
+
+        assertThat(outcome).isEqualTo(UpsertOutcome.REJECTED);
+        assertThat(stageInDatabase()).isEqualTo("REJECTED");
+        assertThat(jdbc.queryForObject("select rejection_reason from oms.order_processing where order_id = ?", String.class, ORDER_ID))
+                .isEqualTo("Rows disagree on state_code: [KA, MH]");
+    }
+
+    private static OrderSnapshot snapshot(Order... rows) {
+        return new OrderSnapshot(ORDER_ID, List.of(rows));
     }
 
     private static Order row(String productId, int quantity) {
