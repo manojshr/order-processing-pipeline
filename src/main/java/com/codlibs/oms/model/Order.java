@@ -3,6 +3,8 @@ package com.codlibs.oms.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -110,6 +112,30 @@ public class Order {
                         });
         this.setOrderItems(orderItemsList);
         this.setUpdatedAt(LocalDateTime.now());
+        return this;
+    }
+
+    public Order moveTo(OrderStage next) {
+        orderProcessing.moveTo(next);
+        this.setUpdatedAt(LocalDateTime.now());
+        return this;
+    }
+
+    public Order reject(String reason) {
+        moveTo(OrderStage.REJECTED);
+        orderProcessing.setRejectionReason(reason);
+        return this;
+    }
+
+    public Order enrich() {
+        var itemsSubtotal = orderItems.stream()
+                .map(item -> BigDecimal.valueOf(item.getProductUnitPrice())
+                        .multiply(BigDecimal.valueOf(item.getProductQuantity())))
+                .reduce(BigDecimal.ZERO, BigDecimal::add)
+                .setScale(2, RoundingMode.HALF_UP);
+        moveTo(OrderStage.ENRICHED);
+        orderProcessing.setItemsSubtotal(itemsSubtotal);
+        orderProcessing.setTotalAmount(itemsSubtotal);
         return this;
     }
 

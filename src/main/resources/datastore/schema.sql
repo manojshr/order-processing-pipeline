@@ -44,6 +44,7 @@ CREATE TABLE IF NOT EXISTS oms.order_processing (
   order_id VARCHAR(255) NOT NULL UNIQUE,
   currency VARCHAR(20),
   order_stage VARCHAR(50),
+  rejection_reason TEXT,
   validation_status VARCHAR(20),
   items_subtotal DECIMAL(10, 2),
   tax_amount DECIMAL(10, 2),

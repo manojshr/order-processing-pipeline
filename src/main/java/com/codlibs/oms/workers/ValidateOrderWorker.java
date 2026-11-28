@@ -25,9 +25,9 @@ public class ValidateOrderWorker {
 
     private static final String VALIDATE_ORDER_FILE_PATH = "oms/{0}/validate/state/{1}/{2}_orders_for_state_{1}.csv";
 
-    private static final String FAILED_VALIDATION_HEADER = "orderId,error";
+    private static final String FAILED_VALIDATION_HEADER = "OrderId,error";
 
-    private static final String SUCCESSFUL_VALIDATION_HEADER = "orderId";
+    private static final String SUCCESSFUL_VALIDATION_HEADER = "OrderId";
 
     public final S3Service s3Service;
 

@@ -36,7 +36,7 @@ public class ServicesConfig {
     }
 
     @Bean
-    public OrderEnrichmentService orderEnrichmentService() {
-        return new OrderEnrichmentService();
+    public OrderEnrichmentService orderEnrichmentService(OrderService orderService) {
+        return new OrderEnrichmentService(orderService);
     }
 }

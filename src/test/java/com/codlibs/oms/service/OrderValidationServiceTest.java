@@ -2,6 +2,8 @@ package com.codlibs.oms.service;
 
 import com.codlibs.oms.model.Order;
 import com.codlibs.oms.model.OrderItem;
+import com.codlibs.oms.model.OrderProcessing;
+import com.codlibs.oms.model.OrderStage;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -18,11 +20,14 @@ class OrderValidationServiceTest {
 
     @Test
     void validOrderPasses() {
-        givenOrder(validOrder());
+
+        var order = validOrder();
+        givenOrder(order);
 
         var result = validationService.validate("order-1");
 
         assertThat(result.isValid()).isTrue();
+        assertThat(order.getOrderProcessing().getOrderStage()).isEqualTo(OrderStage.VALIDATED);
     }
 
     @Test
@@ -64,6 +69,29 @@ class OrderValidationServiceTest {
                 .isEqualTo("Order Customer Email or Phone is blank");
     }
 
+    @Test
+    void itemWithoutPriceFails() {
+        var order = validOrder();
+        order.getOrderItems().getFirst().setProductUnitPrice(null);
+        givenOrder(order);
+
+        assertThat(validationService.validate("order-1").errors())
+                .isEqualTo("Order item price or quantity is missing");
+    }
+
+    @Test
+    void failedOrderIsRejectedWithReason() {
+        var order = validOrder();
+        order.setCustomerEmail(null);
+        givenOrder(order);
+
+        validationService.validate("order-1");
+
+        assertThat(order.getOrderProcessing().getOrderStage()).isEqualTo(OrderStage.REJECTED);
+        assertThat(order.getOrderProcessing().getRejectionReason())
+                .isEqualTo("Order Customer Email or Phone is blank");
+    }
+
     private void givenOrder(Order order) {
         when(orderService.getOrder("order-1")).thenReturn(Optional.of(order));
     }
@@ -75,7 +103,8 @@ class OrderValidationServiceTest {
                 .billingAddress("1 Bill St")
                 .customerEmail("customer@example.com")
                 .customerPhone("555-0100")
-                .build();
-        return order.addOrderItem(OrderItem.builder().productId("product-1").productQuantity(1).build());
+                .build()
+                .withOrderProcessing(OrderProcessing.initial());
+        return order.addOrderItem(OrderItem.builder().productId("product-1").productQuantity(1).productUnitPrice(10.0).build());
     }
 }

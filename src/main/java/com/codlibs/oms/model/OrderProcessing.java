@@ -23,8 +23,12 @@ public class OrderProcessing {
     @Column(name = "currency", length = 20)
     private String currency;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "order_stage", length = 50)
-    private String orderStage;
+    private OrderStage orderStage;
+
+    @Column(name = "rejection_reason")
+    private String rejectionReason;
 
     @Column(name = "validation_status", length = 20)
     private String validationStatus;
@@ -58,9 +62,20 @@ public class OrderProcessing {
     public static OrderProcessing initial() {
         return OrderProcessing.builder()
                 .currency("USD")
-                .orderStage("INITIAL")
+                .orderStage(OrderStage.RECEIVED)
                 .validationStatus("PENDING")
                 .lastUpdatedAt(LocalDateTime.now())
                 .build();
+    }
+
+    void moveTo(OrderStage next) {
+        if (!orderStage.canMoveTo(next)) {
+            throw new IllegalStateException("Order cannot move from " + orderStage + " to " + next);
+        }
+        this.orderStage = next;
+        this.lastUpdatedAt = LocalDateTime.now();
+        if (next == OrderStage.RECEIVED) {
+            this.rejectionReason = null;
+        }
     }
 }

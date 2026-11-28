@@ -51,10 +51,18 @@ class OrderServiceConcurrencyTest {
         OrderService orderService(OrderRepository orderRepository) {
             return new OrderService(orderRepository);
         }
+
+        @Bean
+        OrderValidationService orderValidationService(OrderService orderService) {
+            return new OrderValidationService(orderService);
+        }
     }
 
     @Autowired
     private OrderService orderService;
+
+    @Autowired
+    private OrderValidationService orderValidationService;
 
     @Autowired
     private PlatformTransactionManager transactionManager;
@@ -111,14 +119,48 @@ class OrderServiceConcurrencyTest {
         assertThat(quantityInDatabase("P2")).isEqualTo(2);
     }
 
+    @Test
+    void validationOfStaleDataCannotMarkNewDataValidated() {
+        orderService.upsert(row(PRODUCT_ID, 1, 100.0), MONDAY);
+
+        var validation = new TransactionTemplate(transactionManager);
+        var tuesdayUpload = new TransactionTemplate(transactionManager);
+        tuesdayUpload.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        var conflict = catchThrowable(() -> validation.executeWithoutResult(status -> {
+            var validationCopy = orderService.getOrder(ORDER_ID).orElseThrow();
+            assertThat(validationCopy.getOrderItems().getFirst().getProductUnitPrice()).isEqualTo(100.0);
+
+            tuesdayUpload.executeWithoutResult(inner -> orderService.upsert(row(PRODUCT_ID, 1, null), TUESDAY));
+
+            orderValidationService.validate(ORDER_ID);
+        }));
+
+        assertThat(stageInDatabase()).as("stale validation must not land").isEqualTo("RECEIVED");
+        assertThat(conflict).isInstanceOf(OptimisticLockingFailureException.class);
+
+        var retry = orderValidationService.validate(ORDER_ID);
+
+        assertThat(retry.errors()).isEqualTo("Order item price or quantity is missing");
+        assertThat(stageInDatabase()).isEqualTo("REJECTED");
+    }
+
     private static Order row(String productId, int quantity) {
+        return row(productId, quantity, 100.0);
+    }
+
+    private static Order row(String productId, int quantity, Double unitPrice) {
         var row = new Order();
         row.setOrderId(ORDER_ID);
         row.setStateCode("KA");
         row.setShippingAddress("12 MG Road, Bengaluru");
+        row.setBillingAddress("12 MG Road, Bengaluru");
+        row.setCustomerEmail("customer@example.com");
+        row.setCustomerPhone("98450 00000");
         row.setProductId(productId);
         row.setProductName("Keyboard");
         row.setProductQuantity(quantity);
+        row.setProductUnitPrice(unitPrice);
         return row;
     }
 
@@ -130,6 +172,10 @@ class OrderServiceConcurrencyTest {
 
     private Long versionInDatabase() {
         return jdbc.queryForObject("select version from oms.orders where order_id = ?", Long.class, ORDER_ID);
+    }
+
+    private String stageInDatabase() {
+        return jdbc.queryForObject("select order_stage from oms.order_processing where order_id = ?", String.class, ORDER_ID);
     }
 
     private Instant revisionInDatabase() {

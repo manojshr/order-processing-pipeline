@@ -12,6 +12,16 @@
         "state": "${workflow.input.state}",
         "fileKey": "${workflow.input.fileKey}"
       }
+    },
+    {
+      "name": "order_enrichment",
+      "taskReferenceName": "order_enrichment",
+      "type": "SIMPLE",
+      "inputParameters": {
+        "timestamp": "${workflow.input.timestamp}",
+        "state": "${workflow.input.state}",
+        "inputFileKey": "${validation_order_task.output.success.filePath}"
+      }
     }
   ],
   "inputParameters": [
@@ -20,7 +30,8 @@
     "fileKey"
   ],
   "outputParameters": {
-    "summary": "${validation_order_task.output}"
+    "summary": "${validation_order_task.output}",
+    "enriched": "${order_enrichment.output.totalFileProcessed}"
   },
   "schemaVersion": 2,
   "restartable": true,

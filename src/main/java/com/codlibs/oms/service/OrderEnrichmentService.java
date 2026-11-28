@@ -1,9 +1,19 @@
 package com.codlibs.oms.service;
 
-import reactor.core.publisher.Mono;
+import org.springframework.transaction.annotation.Transactional;
 
 public class OrderEnrichmentService {
-    public Mono<Boolean> enrich(String orderId) {
-        return Mono.just(true);
+
+    private final OrderService orderService;
+
+    public OrderEnrichmentService(OrderService orderService) {
+        this.orderService = orderService;
+    }
+
+    @Transactional
+    public void enrich(String orderId) {
+        orderService.getOrder(orderId)
+                .orElseThrow(() -> new IllegalStateException("Order not found: " + orderId))
+                .enrich();
     }
 }

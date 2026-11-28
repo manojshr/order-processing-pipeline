@@ -3,6 +3,7 @@ package com.codlibs.oms.service;
 import com.codlibs.oms.model.Order;
 import com.codlibs.oms.model.OrderItem;
 import com.codlibs.oms.model.OrderProcessing;
+import com.codlibs.oms.model.OrderStage;
 import com.codlibs.oms.repository.OrderRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,7 +32,7 @@ public class OrderService {
         }
         var orderItem = OrderItem.from(orderDto);
         var orderToBeSaved = existingOrderOptional
-                .map(existingOrder -> existingOrder.addOrderItem(orderItem))
+                .map(existingOrder -> existingOrder.addOrderItem(orderItem).moveTo(OrderStage.RECEIVED))
                 .orElseGet(() -> Order.from(orderDto, orderItem).withOrderProcessing(OrderProcessing.initial()));
         orderToBeSaved.setRevision(revision);
         orderRepository.save(orderToBeSaved);
