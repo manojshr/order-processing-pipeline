@@ -3,6 +3,7 @@ package com.codlibs.oms.model;
 import jakarta.persistence.*;
 import lombok.*;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -60,6 +61,13 @@ public class Order {
     @Column(name = "gift_message")
     private String giftMessage;
 
+    @Version
+    @Column(name = "version")
+    private Long version;
+
+    @Column(name = "updated_at")
+    private LocalDateTime updatedAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderItem> orderItems = new ArrayList<>();
 
@@ -97,6 +105,7 @@ public class Order {
                             orderItemsList.add(incomingOrderItem);
                         });
         this.setOrderItems(orderItemsList);
+        this.setUpdatedAt(LocalDateTime.now());
         return this;
     }
 

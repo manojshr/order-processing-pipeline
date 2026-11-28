@@ -20,11 +20,9 @@ public class OrderService {
     public void upsert(com.codlibs.oms.dto.Order orderDto) {
         var existingOrderOptional = orderRepository.findByOrderId(orderDto.getOrderId());
         var orderItem = OrderItem.from(orderDto);
-        var orderProcessing = OrderProcessing.initial();
         var orderToBeSaved = existingOrderOptional
-                .map(existingOrder -> existingOrder.addOrderItem(orderItem)
-                        .withOrderProcessing(orderProcessing))
-                .orElseGet(() -> Order.from(orderDto, orderItem).withOrderProcessing(orderProcessing));
+                .map(existingOrder -> existingOrder.addOrderItem(orderItem))
+                .orElseGet(() -> Order.from(orderDto, orderItem).withOrderProcessing(OrderProcessing.initial()));
         orderRepository.save(orderToBeSaved);
     }
 
