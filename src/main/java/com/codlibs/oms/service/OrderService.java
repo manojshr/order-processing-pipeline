@@ -32,8 +32,9 @@ public class OrderService {
                 .map(existingOrder -> existingOrder.replaceWith(snapshot))
                 .orElseGet(() -> Order.from(snapshot));
         order.setRevision(revision);
-        if (!snapshot.hasOneState()) {
-            order.reject("Rows disagree on state_code: " + snapshot.stateCodes());
+        var disagreements = snapshot.disagreements();
+        if (!disagreements.isEmpty()) {
+            order.reject("Rows disagree on " + disagreements);
             orderRepository.save(order);
             return UpsertOutcome.REJECTED;
         }

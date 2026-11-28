@@ -177,7 +177,19 @@ class OrderServiceConcurrencyTest {
         assertThat(outcome).isEqualTo(UpsertOutcome.REJECTED);
         assertThat(stageInDatabase()).isEqualTo("REJECTED");
         assertThat(jdbc.queryForObject("select rejection_reason from oms.order_processing where order_id = ?", String.class, ORDER_ID))
-                .isEqualTo("Rows disagree on state_code: [KA, MH]");
+                .isEqualTo("Rows disagree on {state_code=[KA, MH]}");
+    }
+
+    @Test
+    void rowsThatDisagreeOnAddressAreRejected() {
+        var secondRow = row("P2", 1);
+        secondRow.setShippingAddress("45 New Road, Bengaluru");
+
+        var outcome = orderService.upsert(snapshot(row(PRODUCT_ID, 1), secondRow), MONDAY);
+
+        assertThat(outcome).isEqualTo(UpsertOutcome.REJECTED);
+        assertThat(jdbc.queryForObject("select rejection_reason from oms.order_processing where order_id = ?", String.class, ORDER_ID))
+                .isEqualTo("Rows disagree on {shipping_address=[12 MG Road, Bengaluru, 45 New Road, Bengaluru]}");
     }
 
     private static OrderSnapshot snapshot(Order... rows) {
