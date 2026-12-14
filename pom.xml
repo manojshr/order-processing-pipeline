@@ -32,6 +32,7 @@
 		<orkes-conductor-spring.version>4.0.8</orkes-conductor-spring.version>
 		<lombok.version>1.18.38</lombok.version>
 		<opencsv.version>5.9</opencsv.version>
+		<testcontainers-conductor.version>0.0.1</testcontainers-conductor.version>
 		<postgresql.version>42.7.6</postgresql.version>
 		<byte-buddy.version>1.17.8</byte-buddy.version>
 	</properties>
@@ -101,6 +102,12 @@
 		<dependency>
 			<groupId>org.awaitility</groupId>
 			<artifactId>awaitility</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>io.github.manojshr</groupId>
+			<artifactId>testcontainers-conductor</artifactId>
+			<version>${testcontainers-conductor.version}</version>
 			<scope>test</scope>
 		</dependency>
 

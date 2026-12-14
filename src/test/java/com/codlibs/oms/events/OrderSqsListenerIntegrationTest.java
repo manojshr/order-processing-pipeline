@@ -12,6 +12,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.PostgreSQLContainer;
@@ -49,6 +50,8 @@ import static org.testcontainers.containers.localstack.LocalStackContainer.Servi
                 + "com.netflix.conductor.client.spring.ConductorWorkerAutoConfiguration",
         "oms.queue.visibility-seconds=2"
 })
+// Close the app before the containers stop, so its SQS listener doesn't hit a dead port.
+@DirtiesContext
 class OrderSqsListenerIntegrationTest {
 
     private static final String QUEUE = "order-management-queue";
